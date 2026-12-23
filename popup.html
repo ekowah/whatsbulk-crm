@@ -17,7 +17,7 @@ button{font:inherit}.primary{width:100%;border:0;border-radius:8px;padding:9px;b
 <header><div class="brand"><div class="logo">💬</div><div><h1>WhatsBulk CRM</h1><p>CRM pelanggan, pengingat, dan pesan WhatsApp</p></div></div></header>
 <main>
 <div class="stats"><div class="stat"><strong id="contactCount">0</strong><span>Kontak</span></div><div class="stat"><strong id="templateCount">0</strong><span>Template</span></div><div class="stat"><strong id="reminderCount">0</strong><span>Pengingat 30 hari</span></div></div>
-<nav class="tabs"><button class="tab active" data-tab="contacts">Kontak</button><button class="tab" data-tab="reminders">Pengingat</button><button class="tab" data-tab="templates">Template</button><button class="tab" data-tab="schedule">Jadwal</button></nav>
+<nav class="tabs"><button class="tab active" data-tab="contacts">Kontak</button><button class="tab" data-tab="bulk">Pesan Massal</button><button class="tab" data-tab="reminders">Pengingat</button><button class="tab" data-tab="templates">Template</button><button class="tab" data-tab="schedule">Jadwal</button></nav>
 <section id="contactsView">
 <div class="panel"><h2 class="section-title" id="formTitle">Tambah kontak</h2><form id="contactForm"><input type="hidden" id="contactId">
 <div class="grid2"><div><label for="name">Nama</label><input id="name" maxlength="80" required placeholder="Nama pelanggan"></div><div><label for="phone">Nomor WhatsApp</label><input id="phone" inputmode="tel" maxlength="20" required placeholder="628123456789"></div></div>
@@ -30,7 +30,26 @@ button{font:inherit}.primary{width:100%;border:0;border-radius:8px;padding:9px;b
 <div class="selectbar"><label style="margin:0"><input class="check" type="checkbox" id="selectAll"> Pilih semua hasil</label><button class="secondary" id="prepareSelected">Siapkan pesan terpilih</button></div>
 <div id="contactList"></div>
 </section>
-<section id="remindersView" class="hidden"><div class="panel"><h2 class="section-title">Pengingat ulang tahun & anniversary</h2><p class="hint">Menampilkan tanggal yang jatuh dalam 30 hari ke depan. Pilih kontak untuk membuka WhatsApp dengan draf ucapan.</p><div id="reminderList"></div></div></section>
+
+<section id="bulkView" class="hidden">
+ <div class="panel">
+  <h2 class="section-title">Kampanye pesan ke banyak kontak</h2>
+  <p class="hint">Pilih kontak yang memang setuju menerima pesan. Sistem menyiapkan satu draf WhatsApp setiap kali Anda menekan tombol berikutnya. Periksa dan kirim sendiri di WhatsApp.</p>
+  <div class="toolbar"><input id="bulkSearch" placeholder="Cari kontak..."></div>
+  <div class="selectbar"><label style="margin:0"><input class="check" type="checkbox" id="bulkSelectAll"> Pilih semua hasil</label><span id="bulkSelectedCount">0 dipilih</span></div>
+  <div id="bulkContactList"></div>
+ </div>
+ <div class="panel">
+  <h2 class="section-title">Isi pesan</h2>
+  <label for="bulkTemplate">Gunakan template</label><select id="bulkTemplate"><option value="">Tulis pesan sendiri</option></select>
+  <label for="bulkMessage">Pesan</label><textarea id="bulkMessage" maxlength="1500" placeholder="Halo [Nama], ..."></textarea>
+  <div class="hint">Variabel personalisasi: [Nama] dan [Perusahaan]. Pesan dibuka satu per satu, bukan dikirim otomatis.</div>
+  <div class="grid2"><button class="secondary" id="bulkReset" type="button">Reset antrean</button><button class="primary" id="bulkStart" type="button">Mulai / lanjutkan</button></div>
+  <div class="status" id="bulkStatus" role="status"></div>
+  <div id="bulkProgress" class="hint">Belum ada antrean.</div>
+ </div>
+</section>
+\n<section id="remindersView" class="hidden"><div class="panel"><h2 class="section-title">Pengingat ulang tahun & anniversary</h2><p class="hint">Menampilkan tanggal yang jatuh dalam 30 hari ke depan. Pilih kontak untuk membuka WhatsApp dengan draf ucapan.</p><div id="reminderList"></div></div></section>
 <section id="scheduleView" class="hidden">
 <div class="panel"><h2 class="section-title">Jadwalkan pesan WhatsApp</h2>
 <p class="hint">Pada waktu yang dipilih, extension akan memberi notifikasi dan menyiapkan draf WhatsApp. Pesan tidak dikirim otomatis; periksa lalu tekan Kirim sendiri.</p>
