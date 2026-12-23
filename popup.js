@@ -146,7 +146,7 @@ $("bulkStart").addEventListener("click",()=>{
   setStatus("bulkStatus","Draf untuk "+contact.name+" dibuka. Setelah selesai meninjau/mengirim, tekan Mulai / lanjutkan untuk kontak berikutnya.");
  });
 });
-\nfunction renderScheduleOptions(){
+function renderScheduleOptions(){
  const contactSelect=$("scheduleContact"),templateSelect=$("scheduleTemplate");
  if(!contactSelect||!templateSelect)return;
  const oldContact=contactSelect.value,oldTemplate=templateSelect.value;
