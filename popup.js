@@ -42,13 +42,13 @@ function renderScheduleOptions(){
  if(state.contacts.some(c=>c.id===oldContact))contactSelect.value=oldContact;
  if(state.templates.some(t=>t.id===oldTemplate))templateSelect.value=oldTemplate;
 }
-$("scheduleTemplate").addEventListener("change",()=>{const t=state.templates.find(x=>x.id===$("scheduleTemplate").value);if(t)$("scheduleMessage").value=t.body;});
+$("scheduleTemplate").addEventListener("change",()=>{const t=state.templates.find(x=>x.id===$("scheduleTemplate").value);const c=state.contacts.find(x=>x.id===$("scheduleContact").value);if(t)$("scheduleMessage").value=c?messageFor(c,t):t.body;});
 $("scheduleContact").addEventListener("change",()=>{const c=state.contacts.find(x=>x.id===$("scheduleContact").value);const t=state.templates.find(x=>x.id===$("scheduleTemplate").value);if(c&&t)$("scheduleMessage").value=messageFor(c,t);});
 $("scheduleForm").addEventListener("submit",async e=>{
  e.preventDefault();const contact=state.contacts.find(c=>c.id===$("scheduleContact").value);if(!contact){setStatus("scheduleStatus","Pilih kontak terlebih dahulu.");return;}
  const when=new Date($("scheduleAt").value).getTime();if(!Number.isFinite(when)||when<Date.now()+120000){setStatus("scheduleStatus","Pilih waktu minimal 2 menit dari sekarang.");return;}
  const template=state.templates.find(t=>t.id===$("scheduleTemplate").value);
- const body=$("scheduleMessage").value.trim()||messageFor(contact,template);
+ const rawBody=$("scheduleMessage").value.trim()||template?.body||"Halo [Nama], apa kabar?";const body=messageFor(contact,{body:rawBody});
  const job={id:uid(),contactId:contact.id,name:contact.name,phone:contact.phone,body,scheduledAt:when,status:"scheduled",createdAt:Date.now()};
  state.schedules.push(job);await chrome.storage.local.set({whatsbulkSchedules:state.schedules});
  await chrome.alarms.create("whatsbulk-schedule-"+job.id,{when});
@@ -65,6 +65,7 @@ function renderSchedules(){
  if(actions.childElementCount)card.append(actions);root.append(card);
  });
 }
-\nfunction renderAll(){updateStats();renderContacts();renderTemplates();renderScheduleOptions();if(state.activeTab==="reminders")renderReminders();if(state.activeTab==="schedule")renderSchedules();}
+
+function renderAll(){updateStats();renderContacts();renderTemplates();renderScheduleOptions();if(state.activeTab==="reminders")renderReminders();if(state.activeTab==="schedule")renderSchedules();}
 async function init(){const data=await chrome.storage.local.get(["whatsbulkContacts","whatsbulkTemplates","whatsbulkSchedules"]);state.contacts=Array.isArray(data.whatsbulkContacts)?data.whatsbulkContacts:[];state.templates=Array.isArray(data.whatsbulkTemplates)?data.whatsbulkTemplates:[];state.schedules=Array.isArray(data.whatsbulkSchedules)?data.whatsbulkSchedules:[];renderAll();}
 init().catch(err=>{console.error(err);setStatus("contactStatus","Gagal memuat data lokal Chrome.");});
