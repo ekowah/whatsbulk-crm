@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "WhatsBulk CRM",
   "short_name": "WhatsBulk CRM",
-  "version": "1.3.0",
-  "description": "CRM WhatsApp dengan impor Excel/CSV, kontak, pengingat, template, dan jadwal notifikasi draf pesan.",
+  "version": "1.4.0",
+  "description": "CRM WhatsApp dengan impor kontak, antrean pesan massal manual, pengingat, template, dan jadwal.",
   "permissions": [
     "storage",
     "alarms",
