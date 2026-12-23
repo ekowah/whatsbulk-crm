@@ -2,11 +2,9 @@
   "manifest_version": 3,
   "name": "WhatsBulk CRM",
   "short_name": "WhatsBulk CRM",
-  "version": "1.0.0",
-  "description": "CRM ringan untuk mengelola kontak WhatsApp, catatan, label, dan template pesan.",
-  "permissions": [
-    "storage"
-  ],
+  "version": "1.1.0",
+  "description": "CRM WhatsApp dengan kontak, pengingat ulang tahun, anniversary, template promo, dan persiapan pesan multi-kontak.",
+  "permissions": ["storage"],
   "action": {
     "default_title": "WhatsBulk CRM",
     "default_popup": "popup.html"
