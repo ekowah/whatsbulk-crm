@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const state = {contacts:[],templates:[],schedules:[],activeTab:"contacts",visibleContacts:[]};
+const state = {contacts:[],templates:[],schedules:[],activeTab:"contacts",visibleContacts:[],importRows:[]};
 const uid = () => globalThis.crypto?.randomUUID?.() || String(Date.now())+Math.random().toString(16).slice(2);
 const cleanPhone = value => String(value||"").replace(/[^0-9]/g,"");
 const saveState = () => chrome.storage.local.set({whatsbulkContacts:state.contacts,whatsbulkTemplates:state.templates});
@@ -31,7 +31,66 @@ $("templateForm").addEventListener("submit",async e=>{e.preventDefault();const i
 $("cancelTemplateEdit").addEventListener("click",resetTemplateForm);
 $("exportBtn").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({contacts:state.contacts,templates:state.templates},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="whatsbulk-crm-backup.json";a.click();URL.revokeObjectURL(url);});
 
-function renderScheduleOptions(){
+
+function normalizeHeader(value){return String(value||"").trim().toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]/g,"");}
+const importHeaders={
+ name:["nama","name","fullname","namalengkap","contactname"],
+ phone:["nomorwhatsapp","whatsapp","phone","phonenumber","nomorhp","nohp","telepon","nomor","mobile"],
+ company:["perusahaan","company","organization","organisasi"],
+ email:["email","mail","alamatemail"],
+ tag:["label","tag","kategori","category"],
+ notes:["catatan","notes","note","keterangan"],
+ birthday:["ulangtahun","birthday","dob","tanggallahir"],
+ anniversary:["anniversary","tanggalanniversary"]
+};
+function mapImportRows(rows){
+ if(!rows.length)return [];
+ const headers=rows[0].map(normalizeHeader);
+ const indexes={};Object.entries(importHeaders).forEach(([field,aliases])=>{indexes[field]=headers.findIndex(h=>aliases.includes(h));});
+ if(indexes.name<0||indexes.phone<0)throw new Error("Kolom wajib tidak ditemukan. Pastikan ada kolom Nama dan Nomor WhatsApp.");
+ return rows.slice(1).map(row=>{
+  const get=field=>indexes[field]>=0?String(row[indexes[field]]??"").trim():"";
+  return {name:get("name"),phone:cleanPhone(get("phone")),company:get("company"),email:get("email"),tag:get("tag")||"Prospek",notes:get("notes"),birthday:normalizeImportDate(get("birthday")),anniversary:normalizeImportDate(get("anniversary"))};
+ }).filter(x=>x.name||x.phone);
+}
+function normalizeImportDate(value){
+ if(value===null||value===undefined||value==="")return "";
+ if(typeof value==="number"&&Number.isFinite(value)){const d=XLSX.SSF.parse_date_code(value);if(d)return [d.y,String(d.m).padStart(2,"0"),String(d.d).padStart(2,"0")].join("-");}
+ const s=String(value).trim();if(/^\\d{4}-\\d{1,2}-\\d{1,2}$/.test(s)){const p=s.split("-");return p[0]+"-"+p[1].padStart(2,"0")+"-"+p[2].padStart(2,"0");}
+ const m=s.match(/^(\\d{1,2})[\\/-](\\d{1,2})[\\/-](\\d{4})$/);if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");
+ return "";
+}
+$("contactImportFile").addEventListener("change",async e=>{
+ const file=e.target.files?.[0];state.importRows=[];$("runImport").disabled=true;
+ if(!file){setStatus("importStatus","");return;}
+ try{
+  const buffer=await file.arrayBuffer();const workbook=XLSX.read(buffer,{type:"array",cellDates:false});
+  const first=workbook.SheetNames[0];if(!first)throw new Error("File tidak memiliki lembar kerja.");
+  const rows=XLSX.utils.sheet_to_json(workbook.Sheets[first],{header:1,defval:"",raw:true,blankrows:false});
+  state.importRows=mapImportRows(rows);
+  const valid=state.importRows.filter(x=>x.name&&x.phone.length>=8&&x.phone.length<=15);
+  setStatus("importStatus",state.importRows.length+" baris terbaca · "+valid.length+" kontak valid. Kontak dengan nomor yang sudah ada akan dilewati.");
+  $("runImport").disabled=valid.length===0;
+ }catch(err){setStatus("importStatus","Gagal membaca file: "+(err.message||"Format tidak didukung."));}
+});
+$("runImport").addEventListener("click",async()=>{
+ const valid=state.importRows.filter(x=>x.name&&x.phone.length>=8&&x.phone.length<=15);
+ if(!valid.length)return;
+ const existing=new Set(state.contacts.map(c=>cleanPhone(c.phone)));
+ const seen=new Set();let added=0,duplicates=0,invalid=0;
+ valid.forEach(row=>{
+  if(existing.has(row.phone)||seen.has(row.phone)){duplicates++;return;}
+  seen.add(row.phone);state.contacts.unshift({...row,id:uid(),email:row.email,updatedAt:new Date().toISOString()});added++;
+ });
+ invalid=state.importRows.length-valid.length;
+ await saveState();renderAll();state.importRows=[];$("contactImportFile").value="";$("runImport").disabled=true;
+ setStatus("importStatus","Impor selesai: "+added+" ditambahkan, "+duplicates+" duplikat dilewati, "+invalid+" baris tidak valid.");
+});
+$("downloadImportTemplate").addEventListener("click",()=>{
+ const csv="Nama,Nomor WhatsApp,Perusahaan,Email,Label,Catatan,Ulang Tahun,Anniversary\\r\\nContoh Nama,628123456789,Contoh Perusahaan,nama@email.com,Prospek,Kontak dari pameran,1995-05-20,2020-08-15";
+ const blob=new Blob(["\\uFEFF"+csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="template-impor-whatsbulk.csv";a.click();URL.revokeObjectURL(url);
+});
+\nfunction renderScheduleOptions(){
  const contactSelect=$("scheduleContact"),templateSelect=$("scheduleTemplate");
  if(!contactSelect||!templateSelect)return;
  const oldContact=contactSelect.value,oldTemplate=templateSelect.value;
