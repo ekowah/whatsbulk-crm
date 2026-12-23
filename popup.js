@@ -1,10 +1,10 @@
 const $ = id => document.getElementById(id);
-const state = {contacts:[],templates:[],activeTab:"contacts",visibleContacts:[]};
+const state = {contacts:[],templates:[],schedules:[],activeTab:"contacts",visibleContacts:[]};
 const uid = () => globalThis.crypto?.randomUUID?.() || String(Date.now())+Math.random().toString(16).slice(2);
 const cleanPhone = value => String(value||"").replace(/[^0-9]/g,"");
 const saveState = () => chrome.storage.local.set({whatsbulkContacts:state.contacts,whatsbulkTemplates:state.templates});
 const setStatus = (id,msg) => $(id).textContent=msg;
-function switchTab(tab){state.activeTab=tab;["contacts","reminders","templates"].forEach(x=>$(x+"View").classList.toggle("hidden",x!==tab));document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));if(tab==="reminders")renderReminders();}
+function switchTab(tab){state.activeTab=tab;["contacts","reminders","templates","schedule"].forEach(x=>$(x+"View").classList.toggle("hidden",x!==tab));document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));if(tab==="reminders")renderReminders();if(tab==="schedule")renderSchedules();}
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
 function nextDate(dateValue){if(!dateValue)return null;const parts=dateValue.split("-").map(Number);if(parts.length!==3)return null;const now=new Date();now.setHours(0,0,0,0);let d=new Date(now.getFullYear(),parts[1]-1,parts[2]);if(d<now)d.setFullYear(now.getFullYear()+1);return d;}
 function upcoming(){const out=[];state.contacts.forEach(c=>{[["Ulang tahun",c.birthday],["Anniversary",c.anniversary]].forEach(([type,value])=>{const d=nextDate(value);if(d){const days=Math.round((d-new Date(new Date().setHours(0,0,0,0)))/86400000);if(days<=30)out.push({contact:c,type,date:d,days});}});});return out.sort((a,b)=>a.days-b.days);}
@@ -30,6 +30,41 @@ function editTemplate(id){const t=state.templates.find(x=>x.id===id);if(!t)retur
 $("templateForm").addEventListener("submit",async e=>{e.preventDefault();const id=$("templateId").value;const item={id:id||uid(),name:$("templateName").value.trim(),body:$("templateBody").value.trim(),type:$("templateType").value};if(id)state.templates=state.templates.map(t=>t.id===id?item:t);else state.templates.unshift(item);await saveState();resetTemplateForm();renderAll();setStatus("templateStatus","Template berhasil disimpan.");});
 $("cancelTemplateEdit").addEventListener("click",resetTemplateForm);
 $("exportBtn").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({contacts:state.contacts,templates:state.templates},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="whatsbulk-crm-backup.json";a.click();URL.revokeObjectURL(url);});
-function renderAll(){updateStats();renderContacts();renderTemplates();if(state.activeTab==="reminders")renderReminders();}
-async function init(){const data=await chrome.storage.local.get(["whatsbulkContacts","whatsbulkTemplates"]);state.contacts=Array.isArray(data.whatsbulkContacts)?data.whatsbulkContacts:[];state.templates=Array.isArray(data.whatsbulkTemplates)?data.whatsbulkTemplates:[];renderAll();}
+
+function renderScheduleOptions(){
+ const contactSelect=$("scheduleContact"),templateSelect=$("scheduleTemplate");
+ if(!contactSelect||!templateSelect)return;
+ const oldContact=contactSelect.value,oldTemplate=templateSelect.value;
+ contactSelect.replaceChildren();const empty=document.createElement("option");empty.value="";empty.textContent="Pilih kontak...";contactSelect.append(empty);
+ state.contacts.forEach(c=>{const o=document.createElement("option");o.value=c.id;o.textContent=c.name+" · "+c.phone;contactSelect.append(o);});
+ templateSelect.replaceChildren();const none=document.createElement("option");none.value="";none.textContent="Pesan default";templateSelect.append(none);
+ state.templates.forEach(t=>{const o=document.createElement("option");o.value=t.id;o.textContent=t.name+" ("+(t.type||"Umum")+")";templateSelect.append(o);});
+ if(state.contacts.some(c=>c.id===oldContact))contactSelect.value=oldContact;
+ if(state.templates.some(t=>t.id===oldTemplate))templateSelect.value=oldTemplate;
+}
+$("scheduleTemplate").addEventListener("change",()=>{const t=state.templates.find(x=>x.id===$("scheduleTemplate").value);if(t)$("scheduleMessage").value=t.body;});
+$("scheduleContact").addEventListener("change",()=>{const c=state.contacts.find(x=>x.id===$("scheduleContact").value);const t=state.templates.find(x=>x.id===$("scheduleTemplate").value);if(c&&t)$("scheduleMessage").value=messageFor(c,t);});
+$("scheduleForm").addEventListener("submit",async e=>{
+ e.preventDefault();const contact=state.contacts.find(c=>c.id===$("scheduleContact").value);if(!contact){setStatus("scheduleStatus","Pilih kontak terlebih dahulu.");return;}
+ const when=new Date($("scheduleAt").value).getTime();if(!Number.isFinite(when)||when<Date.now()+120000){setStatus("scheduleStatus","Pilih waktu minimal 2 menit dari sekarang.");return;}
+ const template=state.templates.find(t=>t.id===$("scheduleTemplate").value);
+ const body=$("scheduleMessage").value.trim()||messageFor(contact,template);
+ const job={id:uid(),contactId:contact.id,name:contact.name,phone:contact.phone,body,scheduledAt:when,status:"scheduled",createdAt:Date.now()};
+ state.schedules.push(job);await chrome.storage.local.set({whatsbulkSchedules:state.schedules});
+ await chrome.alarms.create("whatsbulk-schedule-"+job.id,{when});
+ $("scheduleForm").reset();renderScheduleOptions();renderSchedules();setStatus("scheduleStatus","Jadwal tersimpan. Notifikasi akan muncul pada waktu yang dipilih.");
+});
+function renderSchedules(){
+ const root=$("scheduleList");if(!root)return;root.replaceChildren();
+ const items=[...state.schedules].sort((a,b)=>a.scheduledAt-b.scheduledAt);
+ if(!items.length){const e=document.createElement("div");e.className="empty";e.textContent="Belum ada jadwal pesan.";root.append(e);return;}
+ items.forEach(job=>{const card=document.createElement("div");card.className="contact";const title=document.createElement("div");title.className="contact-name";title.textContent=job.name+" · "+job.phone;const when=document.createElement("div");when.className="contact-note";when.textContent=new Date(job.scheduledAt).toLocaleString("id-ID")+" · "+(job.status==="scheduled"?"Menunggu":job.status==="notified"?"Notifikasi muncul":"Dibatalkan");const body=document.createElement("div");body.className="contact-note";body.textContent=job.body;card.append(title,when,body);
+ const actions=document.createElement("div");actions.className="actions";
+ if(job.status==="scheduled"){const cancel=document.createElement("button");cancel.className="secondary danger";cancel.textContent="Batalkan";cancel.addEventListener("click",async()=>{await chrome.alarms.clear("whatsbulk-schedule-"+job.id);job.status="cancelled";await chrome.storage.local.set({whatsbulkSchedules:state.schedules});renderSchedules();});actions.append(cancel);}
+ if(job.status==="notified"){const open=document.createElement("button");open.className="secondary";open.textContent="Buka draf WhatsApp";open.addEventListener("click",()=>openWhatsApp({name:job.name,phone:job.phone,company:""},{body:job.body}));actions.append(open);}
+ if(actions.childElementCount)card.append(actions);root.append(card);
+ });
+}
+\nfunction renderAll(){updateStats();renderContacts();renderTemplates();renderScheduleOptions();if(state.activeTab==="reminders")renderReminders();if(state.activeTab==="schedule")renderSchedules();}
+async function init(){const data=await chrome.storage.local.get(["whatsbulkContacts","whatsbulkTemplates","whatsbulkSchedules"]);state.contacts=Array.isArray(data.whatsbulkContacts)?data.whatsbulkContacts:[];state.templates=Array.isArray(data.whatsbulkTemplates)?data.whatsbulkTemplates:[];state.schedules=Array.isArray(data.whatsbulkSchedules)?data.whatsbulkSchedules:[];renderAll();}
 init().catch(err=>{console.error(err);setStatus("contactStatus","Gagal memuat data lokal Chrome.");});
