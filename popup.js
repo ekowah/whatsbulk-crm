@@ -1,10 +1,10 @@
 const $ = id => document.getElementById(id);
-const state = {contacts:[],templates:[],schedules:[],activeTab:"contacts",visibleContacts:[],importRows:[]};
+const state = {contacts:[],templates:[],schedules:[],activeTab:"contacts",visibleContacts:[],importRows:[],bulkQueue:[],bulkIndex:0};
 const uid = () => globalThis.crypto?.randomUUID?.() || String(Date.now())+Math.random().toString(16).slice(2);
 const cleanPhone = value => String(value||"").replace(/[^0-9]/g,"");
 const saveState = () => chrome.storage.local.set({whatsbulkContacts:state.contacts,whatsbulkTemplates:state.templates});
 const setStatus = (id,msg) => $(id).textContent=msg;
-function switchTab(tab){state.activeTab=tab;["contacts","reminders","templates","schedule"].forEach(x=>$(x+"View").classList.toggle("hidden",x!==tab));document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));if(tab==="reminders")renderReminders();if(tab==="schedule")renderSchedules();}
+function switchTab(tab){state.activeTab=tab;["contacts","bulk","reminders","templates","schedule"].forEach(x=>$(x+"View").classList.toggle("hidden",x!==tab));document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));if(tab==="bulk")renderBulk();if(tab==="reminders")renderReminders();if(tab==="schedule")renderSchedules();}
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
 function nextDate(dateValue){if(!dateValue)return null;const parts=dateValue.split("-").map(Number);if(parts.length!==3)return null;const now=new Date();now.setHours(0,0,0,0);let d=new Date(now.getFullYear(),parts[1]-1,parts[2]);if(d<now)d.setFullYear(now.getFullYear()+1);return d;}
 function upcoming(){const out=[];state.contacts.forEach(c=>{[["Ulang tahun",c.birthday],["Anniversary",c.anniversary]].forEach(([type,value])=>{const d=nextDate(value);if(d){const days=Math.round((d-new Date(new Date().setHours(0,0,0,0)))/86400000);if(days<=30)out.push({contact:c,type,date:d,days});}});});return out.sort((a,b)=>a.days-b.days);}
@@ -91,7 +91,62 @@ $("downloadImportTemplate").addEventListener("click",()=>{
  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="template-impor-whatsbulk.csv";a.click();URL.revokeObjectURL(url);
 });
 
-function renderScheduleOptions(){
+
+function renderBulk(){
+ const root=$("bulkContactList");if(!root)return;root.replaceChildren();
+ const q=$("bulkSearch").value.trim().toLowerCase();
+ const list=state.contacts.filter(c=>[c.name,c.phone,c.company,c.tag].some(v=>String(v||"").toLowerCase().includes(q)));
+ list.forEach(c=>{
+  const row=document.createElement("label");row.className="contact";row.style.display="flex";row.style.alignItems="center";row.style.gap="9px";row.style.cursor="pointer";
+  const cb=document.createElement("input");cb.type="checkbox";cb.className="check bulk-check";cb.value=c.id;cb.checked=state.bulkQueue.some(x=>x.id===c.id);
+  cb.addEventListener("change",()=>{const idx=state.bulkQueue.findIndex(x=>x.id===c.id);if(cb.checked&&idx<0){state.bulkQueue.push(c);state.bulkIndex=0;}else if(!cb.checked&&idx>=0){state.bulkQueue.splice(idx,1);state.bulkIndex=Math.min(state.bulkIndex,state.bulkQueue.length);}updateBulkProgress();});
+  const info=document.createElement("span");info.innerHTML="";
+  const name=document.createElement("strong");name.textContent=c.name;
+  const sub=document.createElement("small");sub.style.display="block";sub.style.color="#718078";sub.textContent=c.phone+" · "+(c.tag||"Kontak");
+  info.append(name,sub);row.append(cb,info);root.append(row);
+ });
+ if(!list.length){const e=document.createElement("div");e.className="empty";e.textContent="Tidak ada kontak yang cocok.";root.append(e);}
+ $("bulkSelectedCount").textContent=state.bulkQueue.length+" dipilih";
+ $("bulkSelectAll").checked=list.length>0&&list.every(c=>state.bulkQueue.some(x=>x.id===c.id));
+ const sel=$("bulkTemplate");const old=sel.value;sel.replaceChildren();const none=document.createElement("option");none.value="";none.textContent="Tulis pesan sendiri";sel.append(none);
+ state.templates.forEach(t=>{const o=document.createElement("option");o.value=t.id;o.textContent=t.name+" ("+(t.type||"Umum")+")";sel.append(o);});sel.value=old;
+ updateBulkProgress();
+}
+function updateBulkProgress(){
+ const total=state.bulkQueue.length,done=Math.min(state.bulkIndex,total);
+ $("bulkProgress").textContent=total?("Progres antrean: "+done+" dari "+total+" kontak disiapkan. "+(done<total?"Berikutnya: "+state.bulkQueue[done].name:"Semua draf dalam antrean sudah dibuka.")):"Belum ada antrean.";
+ $("bulkSelectedCount").textContent=total+" dipilih";
+}
+$("bulkSearch").addEventListener("input",renderBulk);
+$("bulkSelectAll").addEventListener("change",e=>{
+ const q=$("bulkSearch").value.trim().toLowerCase();
+ const visible=state.contacts.filter(c=>[c.name,c.phone,c.company,c.tag].some(v=>String(v||"").toLowerCase().includes(q)));
+ if(e.target.checked){visible.forEach(c=>{if(!state.bulkQueue.some(x=>x.id===c.id))state.bulkQueue.push(c);});}
+ else{const ids=new Set(visible.map(c=>c.id));state.bulkQueue=state.bulkQueue.filter(c=>!ids.has(c.id));}
+ state.bulkIndex=0;renderBulk();
+});
+$("bulkTemplate").addEventListener("change",()=>{
+ const t=state.templates.find(x=>x.id===$("bulkTemplate").value);if(t)$("bulkMessage").value=t.body;
+});
+$("bulkReset").addEventListener("click",()=>{
+ if(!confirm("Kosongkan pilihan dan reset progres antrean?"))return;
+ state.bulkQueue=[];state.bulkIndex=0;$("bulkMessage").value="";$("bulkTemplate").value="";renderBulk();setStatus("bulkStatus","Antrean direset.");
+});
+$("bulkStart").addEventListener("click",()=>{
+ if(!state.bulkQueue.length){setStatus("bulkStatus","Pilih minimal satu kontak terlebih dahulu.");return;}
+ const raw=$("bulkMessage").value.trim();if(!raw){setStatus("bulkStatus","Isi pesan atau pilih template terlebih dahulu.");return;}
+ if(state.bulkIndex>=state.bulkQueue.length)state.bulkIndex=0;
+ const contact=state.bulkQueue[state.bulkIndex];
+ const body=messageFor(contact,{body:raw});
+ const phone=cleanPhone(contact.phone);
+ if(phone.length<8||phone.length>15){setStatus("bulkStatus","Nomor "+contact.name+" tidak valid. Hapus kontak ini dari antrean atau perbaiki datanya.");return;}
+ if(!confirm("Buka draf WhatsApp untuk "+contact.name+" ("+(state.bulkIndex+1)+"/"+state.bulkQueue.length+")? Anda tetap harus meninjau dan menekan Kirim di WhatsApp."))return;
+ chrome.tabs.create({url:"https://wa.me/"+phone+"?text="+encodeURIComponent(body)},()=>{
+  state.bulkIndex++;updateBulkProgress();
+  setStatus("bulkStatus","Draf untuk "+contact.name+" dibuka. Setelah selesai meninjau/mengirim, tekan Mulai / lanjutkan untuk kontak berikutnya.");
+ });
+});
+\nfunction renderScheduleOptions(){
  const contactSelect=$("scheduleContact"),templateSelect=$("scheduleTemplate");
  if(!contactSelect||!templateSelect)return;
  const oldContact=contactSelect.value,oldTemplate=templateSelect.value;
@@ -126,6 +181,6 @@ function renderSchedules(){
  });
 }
 
-function renderAll(){updateStats();renderContacts();renderTemplates();renderScheduleOptions();if(state.activeTab==="reminders")renderReminders();if(state.activeTab==="schedule")renderSchedules();}
+function renderAll(){updateStats();renderContacts();renderTemplates();renderScheduleOptions();if(state.activeTab==="bulk")renderBulk();if(state.activeTab==="reminders")renderReminders();if(state.activeTab==="schedule")renderSchedules();}
 async function init(){const data=await chrome.storage.local.get(["whatsbulkContacts","whatsbulkTemplates","whatsbulkSchedules"]);state.contacts=Array.isArray(data.whatsbulkContacts)?data.whatsbulkContacts:[];state.templates=Array.isArray(data.whatsbulkTemplates)?data.whatsbulkTemplates:[];state.schedules=Array.isArray(data.whatsbulkSchedules)?data.whatsbulkSchedules:[];renderAll();}
 init().catch(err=>{console.error(err);setStatus("contactStatus","Gagal memuat data lokal Chrome.");});
