@@ -87,10 +87,11 @@ $("runImport").addEventListener("click",async()=>{
  setStatus("importStatus","Impor selesai: "+added+" ditambahkan, "+duplicates+" duplikat dilewati, "+invalid+" baris tidak valid.");
 });
 $("downloadImportTemplate").addEventListener("click",()=>{
- const csv="Nama,Nomor WhatsApp,Perusahaan,Email,Label,Catatan,Ulang Tahun,Anniversary\\r\\nContoh Nama,628123456789,Contoh Perusahaan,nama@email.com,Prospek,Kontak dari pameran,1995-05-20,2020-08-15";
- const blob=new Blob(["\\uFEFF"+csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="template-impor-whatsbulk.csv";a.click();URL.revokeObjectURL(url);
+ const csv="Nama,Nomor WhatsApp,Perusahaan,Email,Label,Catatan,Ulang Tahun,Anniversary\r\nContoh Nama,628123456789,Contoh Perusahaan,nama@email.com,Prospek,Kontak dari pameran,1995-05-20,2020-08-15";
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="template-impor-whatsbulk.csv";a.click();URL.revokeObjectURL(url);
 });
-\nfunction renderScheduleOptions(){
+
+function renderScheduleOptions(){
  const contactSelect=$("scheduleContact"),templateSelect=$("scheduleTemplate");
  if(!contactSelect||!templateSelect)return;
  const oldContact=contactSelect.value,oldTemplate=templateSelect.value;
