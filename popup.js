@@ -1,116 +1,35 @@
-const $ = (id) => document.getElementById(id);
-const state = { contacts: [], templates: [], activeTab: "contacts" };
-const uid = () => (globalThis.crypto?.randomUUID?.() || String(Date.now()) + Math.random().toString(16).slice(2));
-const cleanPhone = value => String(value || "").replace(/[^0-9]/g, "");
-const escapeText = value => String(value ?? "");
-function saveState() {
-  return chrome.storage.local.set({ whatsbulkContacts: state.contacts, whatsbulkTemplates: state.templates });
-}
-function setStatus(id, message) { $(id).textContent = message; }
-function switchTab(tab) {
-  state.activeTab = tab;
-  $("contactsView").classList.toggle("hidden", tab !== "contacts");
-  $("templatesView").classList.toggle("hidden", tab !== "templates");
-  document.querySelectorAll(".tab").forEach(button => button.classList.toggle("active", button.dataset.tab === tab));
-}
-document.querySelectorAll(".tab").forEach(button => button.addEventListener("click", () => switchTab(button.dataset.tab)));
-function updateStats() {
-  $("contactCount").textContent = state.contacts.length;
-  $("templateCount").textContent = state.templates.length;
-}
-function renderContacts() {
-  const query = $("search").value.trim().toLowerCase();
-  const list = state.contacts.filter(c => [c.name,c.phone,c.company,c.email,c.tag,c.notes].some(v => String(v || "").toLowerCase().includes(query)));
-  $("contactList").replaceChildren();
-  if (!list.length) {
-    const empty = document.createElement("div"); empty.className = "panel empty";
-    empty.textContent = state.contacts.length ? "Kontak tidak ditemukan." : "Belum ada kontak. Tambahkan kontak pertama Anda di atas.";
-    $("contactList").append(empty); return;
-  }
-  list.forEach(contact => {
-    const card = document.createElement("article"); card.className = "contact";
-    const head = document.createElement("div"); head.className = "contact-head";
-    const info = document.createElement("div");
-    const name = document.createElement("div"); name.className = "contact-name"; name.textContent = contact.name;
-    const phone = document.createElement("div"); phone.className = "phone"; phone.textContent = contact.phone + (contact.company ? " · " + contact.company : "");
-    const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = contact.tag || "Lainnya";
-    info.append(name, phone, tag); head.append(info);
-    const actions = document.createElement("div"); actions.className = "actions";
-    const wa = document.createElement("button"); wa.className = "secondary"; wa.textContent = "Buka WhatsApp";
-    wa.addEventListener("click", () => openWhatsApp(contact));
-    const edit = document.createElement("button"); edit.className = "secondary"; edit.textContent = "Edit";
-    edit.addEventListener("click", () => editContact(contact.id));
-    const del = document.createElement("button"); del.className = "secondary danger"; del.textContent = "Hapus";
-    del.addEventListener("click", async () => {
-      if (!confirm("Hapus kontak " + contact.name + "?")) return;
-      state.contacts = state.contacts.filter(c => c.id !== contact.id); await saveState(); renderAll();
-    });
-    actions.append(wa, edit, del); card.append(head);
-    if (contact.notes) { const note = document.createElement("div"); note.className = "contact-note"; note.textContent = contact.notes; card.append(note); }
-    card.append(actions); $("contactList").append(card);
-  });
-}
-function openWhatsApp(contact) {
-  const selected = state.templates[0];
-  const draft = selected ? selected.body : "Halo [Nama], apa kabar?";
-  const message = draft.replaceAll("[Nama]", contact.name).replaceAll("[Perusahaan]", contact.company || "");
-  const phone = cleanPhone(contact.phone);
-  if (phone.length < 8) { alert("Nomor WhatsApp belum valid. Periksa kode negara dan nomor kontak."); return; }
-  chrome.tabs.create({ url: "https://wa.me/" + phone + "?text=" + encodeURIComponent(message) });
-}
-function resetContactForm() {
-  $("contactForm").reset(); $("contactId").value = ""; $("formTitle").textContent = "Tambah kontak";
-  $("saveContact").textContent = "Simpan kontak"; $("cancelEdit").classList.add("hidden");
-}
-function editContact(id) {
-  const c = state.contacts.find(item => item.id === id); if (!c) return;
-  $("contactId").value = c.id; $("name").value = c.name; $("phone").value = c.phone;
-  $("company").value = c.company || ""; $("email").value = c.email || "";
-  $("tag").value = c.tag || "Lainnya"; $("notes").value = c.notes || "";
-  $("formTitle").textContent = "Edit kontak"; $("saveContact").textContent = "Simpan perubahan";
-  $("cancelEdit").classList.remove("hidden"); $("name").focus(); window.scrollTo({top:0,behavior:"smooth"});
-}
-$("contactForm").addEventListener("submit", async event => {
-  event.preventDefault();
-  const phone = cleanPhone($("phone").value);
-  if (phone.length < 8 || phone.length > 15) { setStatus("contactStatus", "Masukkan nomor dengan kode negara, 8–15 digit."); return; }
-  const id = $("contactId").value;
-  const item = { id: id || uid(), name: $("name").value.trim(), phone, company: $("company").value.trim(), email: $("email").value.trim(), tag: $("tag").value, notes: $("notes").value.trim(), updatedAt: new Date().toISOString() };
-  if (id) state.contacts = state.contacts.map(c => c.id === id ? item : c); else state.contacts.unshift(item);
-  await saveState(); resetContactForm(); renderAll(); setStatus("contactStatus", "Kontak berhasil disimpan.");
-});
-$("cancelEdit").addEventListener("click", resetContactForm);
-$("search").addEventListener("input", renderContacts);
-function renderTemplates() {
-  $("templateList").replaceChildren();
-  if (!state.templates.length) { const empty=document.createElement("div"); empty.className="panel empty"; empty.textContent="Belum ada template pesan."; $("templateList").append(empty); return; }
-  state.templates.forEach(t => {
-    const card=document.createElement("div"); card.className="contact";
-    const title=document.createElement("div"); title.className="contact-name"; title.textContent=t.name;
-    const body=document.createElement("div"); body.className="contact-note"; body.textContent=t.body;
-    const actions=document.createElement("div"); actions.className="actions";
-    const edit=document.createElement("button"); edit.className="secondary"; edit.textContent="Edit"; edit.addEventListener("click",()=>editTemplate(t.id));
-    const del=document.createElement("button"); del.className="secondary danger"; del.textContent="Hapus"; del.addEventListener("click",async()=>{if(!confirm("Hapus template ini?"))return;state.templates=state.templates.filter(x=>x.id!==t.id);await saveState();renderAll();});
-    actions.append(edit,del); card.append(title,body,actions); $("templateList").append(card);
-  });
-}
-function resetTemplateForm(){ $("templateForm").reset(); $("templateId").value=""; $("saveTemplate").textContent="Simpan template"; $("cancelTemplateEdit").classList.add("hidden"); }
-function editTemplate(id){ const t=state.templates.find(x=>x.id===id);if(!t)return;$("templateId").value=t.id;$("templateName").value=t.name;$("templateBody").value=t.body;$("saveTemplate").textContent="Simpan perubahan";$("cancelTemplateEdit").classList.remove("hidden");$("templateName").focus(); }
-$("templateForm").addEventListener("submit",async event=>{
-  event.preventDefault();const id=$("templateId").value;const item={id:id||uid(),name:$("templateName").value.trim(),body:$("templateBody").value.trim()};
-  if(id)state.templates=state.templates.map(t=>t.id===id?item:t);else state.templates.unshift(item);
-  await saveState();resetTemplateForm();renderAll();setStatus("templateStatus","Template berhasil disimpan.");
-});
+const $ = id => document.getElementById(id);
+const state = {contacts:[],templates:[],activeTab:"contacts",visibleContacts:[]};
+const uid = () => globalThis.crypto?.randomUUID?.() || String(Date.now())+Math.random().toString(16).slice(2);
+const cleanPhone = value => String(value||"").replace(/[^0-9]/g,"");
+const saveState = () => chrome.storage.local.set({whatsbulkContacts:state.contacts,whatsbulkTemplates:state.templates});
+const setStatus = (id,msg) => $(id).textContent=msg;
+function switchTab(tab){state.activeTab=tab;["contacts","reminders","templates"].forEach(x=>$(x+"View").classList.toggle("hidden",x!==tab));document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));if(tab==="reminders")renderReminders();}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+function nextDate(dateValue){if(!dateValue)return null;const parts=dateValue.split("-").map(Number);if(parts.length!==3)return null;const now=new Date();now.setHours(0,0,0,0);let d=new Date(now.getFullYear(),parts[1]-1,parts[2]);if(d<now)d.setFullYear(now.getFullYear()+1);return d;}
+function upcoming(){const out=[];state.contacts.forEach(c=>{[["Ulang tahun",c.birthday],["Anniversary",c.anniversary]].forEach(([type,value])=>{const d=nextDate(value);if(d){const days=Math.round((d-new Date(new Date().setHours(0,0,0,0)))/86400000);if(days<=30)out.push({contact:c,type,date:d,days});}});});return out.sort((a,b)=>a.days-b.days);}
+function updateStats(){ $("contactCount").textContent=state.contacts.length;$("templateCount").textContent=state.templates.length;$("reminderCount").textContent=upcoming().length;}
+function renderContacts(){const q=$("search").value.trim().toLowerCase();const list=state.contacts.filter(c=>[c.name,c.phone,c.company,c.email,c.tag,c.notes].some(v=>String(v||"").toLowerCase().includes(q)));state.visibleContacts=list;$("contactList").replaceChildren();$("selectAll").checked=false;
+if(!list.length){const e=document.createElement("div");e.className="panel empty";e.textContent=state.contacts.length?"Kontak tidak ditemukan.":"Belum ada kontak. Tambahkan kontak pertama Anda."; $("contactList").append(e);return;}
+list.forEach(c=>{const card=document.createElement("article");card.className="contact";const head=document.createElement("div");head.className="contact-head";const check=document.createElement("input");check.type="checkbox";check.className="check contact-check";check.dataset.id=c.id;const info=document.createElement("div");info.className="contact-info";const name=document.createElement("div");name.className="contact-name";name.textContent=c.name;const phone=document.createElement("div");phone.className="phone";phone.textContent=c.phone+(c.company?" · "+c.company:"");const tag=document.createElement("span");tag.className="tag";tag.textContent=c.tag||"Lainnya";info.append(name,phone,tag);head.append(check,info);card.append(head);
+const dates=[c.birthday?"Ulang tahun: "+c.birthday:"",c.anniversary?"Anniversary: "+c.anniversary:""].filter(Boolean).join(" · ");if(dates){const d=document.createElement("div");d.className="contact-note";d.textContent=dates;card.append(d);}if(c.notes){const n=document.createElement("div");n.className="contact-note";n.textContent=c.notes;card.append(n);}
+const actions=document.createElement("div");actions.className="actions";const wa=document.createElement("button");wa.className="secondary";wa.textContent="WhatsApp";wa.addEventListener("click",()=>openWhatsApp(c));const edit=document.createElement("button");edit.className="secondary";edit.textContent="Edit";edit.addEventListener("click",()=>editContact(c.id));const del=document.createElement("button");del.className="secondary danger";del.textContent="Hapus";del.addEventListener("click",async()=>{if(!confirm("Hapus kontak "+c.name+"?"))return;state.contacts=state.contacts.filter(x=>x.id!==c.id);await saveState();renderAll();});actions.append(wa,edit,del);card.append(actions);$("contactList").append(card);});}
+function messageFor(contact,template){return (template?.body||"Halo [Nama], apa kabar?").replaceAll("[Nama]",contact.name).replaceAll("[Perusahaan]",contact.company||"");}
+function openWhatsApp(contact,template){const phone=cleanPhone(contact.phone);if(phone.length<8||phone.length>15){alert("Nomor WhatsApp tidak valid.");return;}chrome.tabs.create({url:"https://wa.me/"+phone+"?text="+encodeURIComponent(messageFor(contact,template))});}
+function selectedTemplate(){if(!state.templates.length)return null;const preferred=state.templates.find(t=>t.type==="Umum")||state.templates[0];return preferred;}
+$("prepareSelected").addEventListener("click",()=>{const ids=[...document.querySelectorAll(".contact-check:checked")].map(x=>x.dataset.id);if(!ids.length){alert("Pilih minimal satu kontak.");return;}if(ids.length>10){alert("Pilih maksimal 10 kontak dalam satu proses.");return;}if(!confirm("Siapkan draf WhatsApp untuk "+ids.length+" kontak? Setiap pesan akan dibuka terpisah dan tetap perlu diperiksa serta dikirim manual."))return;const template=selectedTemplate();ids.forEach((id,i)=>{const c=state.contacts.find(x=>x.id===id);if(c)setTimeout(()=>openWhatsApp(c,template),i*500);});});
+$("selectAll").addEventListener("change",e=>document.querySelectorAll(".contact-check").forEach(x=>x.checked=e.target.checked));
+function resetContactForm(){$("contactForm").reset();$("contactId").value="";$("formTitle").textContent="Tambah kontak";$("saveContact").textContent="Simpan kontak";$("cancelEdit").classList.add("hidden");}
+function editContact(id){const c=state.contacts.find(x=>x.id===id);if(!c)return;["name","phone","company","email","tag","notes","birthday","anniversary"].forEach(k=>$(k).value=c[k]||"");$("contactId").value=c.id;$("formTitle").textContent="Edit kontak";$("saveContact").textContent="Simpan perubahan";$("cancelEdit").classList.remove("hidden");$("name").focus();window.scrollTo({top:0,behavior:"smooth"});}
+$("contactForm").addEventListener("submit",async e=>{e.preventDefault();const phone=cleanPhone($("phone").value);if(phone.length<8||phone.length>15){setStatus("contactStatus","Gunakan nomor dengan kode negara, 8–15 digit.");return;}const id=$("contactId").value;const item={id:id||uid(),name:$("name").value.trim(),phone,company:$("company").value.trim(),email:$("email").value.trim(),tag:$("tag").value,notes:$("notes").value.trim(),birthday:$("birthday").value,anniversary:$("anniversary").value,updatedAt:new Date().toISOString()};if(id)state.contacts=state.contacts.map(c=>c.id===id?item:c);else state.contacts.unshift(item);await saveState();resetContactForm();renderAll();setStatus("contactStatus","Kontak berhasil disimpan.");});
+$("cancelEdit").addEventListener("click",resetContactForm);$("search").addEventListener("input",renderContacts);
+function renderReminders(){$("reminderList").replaceChildren();const items=upcoming();if(!items.length){const e=document.createElement("div");e.className="empty";e.textContent="Belum ada ulang tahun atau anniversary dalam 30 hari ke depan."; $("reminderList").append(e);return;}items.forEach(item=>{const row=document.createElement("div");row.className="reminder";const title=document.createElement("strong");title.textContent=item.contact.name+" · "+item.type;const sub=document.createElement("span");sub.textContent=item.date.toLocaleDateString("id-ID",{day:"numeric",month:"long"})+" · "+(item.days===0?"Hari ini":item.days+" hari lagi");const btn=document.createElement("button");btn.className="secondary";btn.style.float="right";btn.textContent="Buat ucapan";btn.addEventListener("click",()=>{const t=state.templates.find(x=>x.type===item.type)||state.templates.find(x=>x.type==="Umum")||null;openWhatsApp(item.contact,t);});row.append(btn,title,sub);$("reminderList").append(row);});}
+function renderTemplates(){$("templateList").replaceChildren();if(!state.templates.length){const e=document.createElement("div");e.className="panel empty";e.textContent="Belum ada template pesan."; $("templateList").append(e);return;}state.templates.forEach(t=>{const card=document.createElement("div");card.className="contact";const title=document.createElement("div");title.className="contact-name";title.textContent=t.name+" · "+(t.type||"Umum");const body=document.createElement("div");body.className="contact-note";body.textContent=t.body;const actions=document.createElement("div");actions.className="actions";const edit=document.createElement("button");edit.className="secondary";edit.textContent="Edit";edit.addEventListener("click",()=>editTemplate(t.id));const del=document.createElement("button");del.className="secondary danger";del.textContent="Hapus";del.addEventListener("click",async()=>{if(!confirm("Hapus template ini?"))return;state.templates=state.templates.filter(x=>x.id!==t.id);await saveState();renderAll();});actions.append(edit,del);card.append(title,body,actions);$("templateList").append(card);});}
+function resetTemplateForm(){$("templateForm").reset();$("templateId").value="";$("saveTemplate").textContent="Simpan template";$("cancelTemplateEdit").classList.add("hidden");}
+function editTemplate(id){const t=state.templates.find(x=>x.id===id);if(!t)return;$("templateId").value=t.id;$("templateName").value=t.name;$("templateBody").value=t.body;$("templateType").value=t.type||"Umum";$("saveTemplate").textContent="Simpan perubahan";$("cancelTemplateEdit").classList.remove("hidden");}
+$("templateForm").addEventListener("submit",async e=>{e.preventDefault();const id=$("templateId").value;const item={id:id||uid(),name:$("templateName").value.trim(),body:$("templateBody").value.trim(),type:$("templateType").value};if(id)state.templates=state.templates.map(t=>t.id===id?item:t);else state.templates.unshift(item);await saveState();resetTemplateForm();renderAll();setStatus("templateStatus","Template berhasil disimpan.");});
 $("cancelTemplateEdit").addEventListener("click",resetTemplateForm);
-$("exportBtn").addEventListener("click",()=>{
-  const blob=new Blob([JSON.stringify({contacts:state.contacts,templates:state.templates},null,2)],{type:"application/json"});
-  const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="whatsbulk-crm-backup.json";a.click();URL.revokeObjectURL(url);
-});
-function renderAll(){updateStats();renderContacts();renderTemplates();}
-async function init(){
-  const data=await chrome.storage.local.get(["whatsbulkContacts","whatsbulkTemplates"]);
-  state.contacts=Array.isArray(data.whatsbulkContacts)?data.whatsbulkContacts:[];
-  state.templates=Array.isArray(data.whatsbulkTemplates)?data.whatsbulkTemplates:[];
-  renderAll();
-}
-init().catch(error=>{console.error(error);setStatus("contactStatus","Gagal memuat data lokal Chrome.");});
+$("exportBtn").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({contacts:state.contacts,templates:state.templates},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="whatsbulk-crm-backup.json";a.click();URL.revokeObjectURL(url);});
+function renderAll(){updateStats();renderContacts();renderTemplates();if(state.activeTab==="reminders")renderReminders();}
+async function init(){const data=await chrome.storage.local.get(["whatsbulkContacts","whatsbulkTemplates"]);state.contacts=Array.isArray(data.whatsbulkContacts)?data.whatsbulkContacts:[];state.templates=Array.isArray(data.whatsbulkTemplates)?data.whatsbulkTemplates:[];renderAll();}
+init().catch(err=>{console.error(err);setStatus("contactStatus","Gagal memuat data lokal Chrome.");});
