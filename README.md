@@ -1,37 +1,44 @@
 # WhatsBulk CRM
 
-WhatsBulk CRM adalah Chrome Extension Manifest V3 untuk mengelola kontak pelanggan WhatsApp secara sederhana.
+WhatsBulk CRM adalah Chrome Extension Manifest V3 untuk mengelola relasi pelanggan WhatsApp.
 
-## Fitur versi 1.0.0
+## Fitur versi 1.1.0
 - Menambah, mengedit, mencari, dan menghapus kontak.
-- Menyimpan perusahaan, email, label, dan catatan pelanggan.
-- Membuat dan mengelola template pesan.
-- Membuka chat WhatsApp dengan pesan yang sudah diisi untuk ditinjau dan dikirim secara manual.
-- Ekspor data kontak dan template ke file JSON.
-- Data disimpan secara lokal menggunakan `chrome.storage.local`; tidak membutuhkan server, akun, atau database.
+- Menyimpan perusahaan, email, label, catatan, tanggal ulang tahun, dan anniversary.
+- Pengingat ulang tahun dan anniversary untuk 30 hari ke depan.
+- Template pesan dengan kategori Umum, Ulang tahun, Anniversary, Promo/Diskon, dan Follow-up.
+- Menyiapkan draf WhatsApp untuk satu kontak atau beberapa kontak terpilih.
+- Personalisasi pesan menggunakan variabel [Nama] dan [Perusahaan].
+- Ekspor kontak dan template ke file JSON.
+- Penyimpanan offline melalui chrome.storage.local.
 
-## Instalasi untuk pengujian
-1. Unduh atau clone repository ini.
-2. Buka `chrome://extensions` di Google Chrome.
-3. Aktifkan **Developer mode**.
-4. Klik **Load unpacked**.
-5. Pilih folder repository yang berisi `manifest.json`.
+## Instalasi
+1. Unduh ZIP repository dan ekstrak.
+2. Buka chrome://extensions di Google Chrome.
+3. Aktifkan Developer mode.
+4. Klik Load unpacked.
+5. Pilih folder repository yang berisi manifest.json.
 
-## Cara menggunakan
-1. Klik ikon WhatsBulk CRM di toolbar Chrome.
-2. Tambahkan kontak dengan nomor internasional, misalnya `6281234567890`.
-3. Tambahkan template pesan menggunakan variabel `[Nama]` dan `[Perusahaan]`.
-4. Klik **Buka WhatsApp** pada kontak. WhatsApp akan terbuka dengan teks yang telah disiapkan.
-5. Periksa isi dan penerima pesan, lalu kirim sendiri jika sudah sesuai.
+## Penggunaan
+1. Tambahkan kontak dengan nomor internasional, misalnya 6281234567890.
+2. Isi tanggal ulang tahun dan anniversary jika tersedia.
+3. Buat template pesan sesuai kategori.
+4. Pada tab Pengingat, pilih Buat ucapan untuk membuka draf yang sesuai.
+5. Pada tab Kontak, pilih beberapa kontak lalu klik Siapkan pesan terpilih.
+6. Periksa penerima dan isi pesan di WhatsApp, lalu kirim secara manual.
 
-## Privasi dan batasan
-- Data CRM disimpan pada penyimpanan lokal profil Chrome pengguna.
-- Versi awal tidak mengirim pesan otomatis, tidak menjalankan pengiriman massal, dan tidak mengakses daftar kontak WhatsApp.
-- Pengguna harus memastikan memiliki izin untuk menghubungi penerima dan mematuhi ketentuan WhatsApp.
-- File backup JSON yang diekspor berisi data kontak; simpan dengan aman.
+## Batasan dan privasi
+- Data disimpan di browser lokal; versi ini tidak membutuhkan server atau akun.
+- Fitur multi-kontak hanya membuka draf percakapan satu per satu. Tidak ada pengiriman otomatis atau pengiriman massal tanpa pemeriksaan.
+- Pengingat muncul saat extension dibuka; versi ini belum mengirim notifikasi di latar belakang.
+- Pastikan penerima setuju menerima pesan dan patuhi ketentuan WhatsApp.
+- File backup JSON berisi data pelanggan. Simpan dengan aman.
 
-## Pengembangan
-Versi awal sengaja dibuat tanpa backend agar mudah diuji. Sinkronisasi cloud, multi-user, dan fitur lanjutan dapat direncanakan setelah versi dasar stabil.
+## Rencana berikutnya
+- Notifikasi pengingat melalui alarm/notification API.
+- Impor backup JSON.
+- Sinkronisasi online dengan backend dan MySQL menggunakan autentikasi serta kontrol akses.
+- Pengujian lintas versi Chrome dan perbaikan UX.
 
 ## Lisensi
-Repository sumber yang menjadi dasar proyek menyatakan MIT di README, tetapi file lisensi terpisah belum diverifikasi. Periksa dan pastikan hak penggunaan kode sumber sebelum distribusi komersial.
+README dari repository sumber menyebut MIT, tetapi file LICENSE terpisah belum diverifikasi. Pastikan hak penggunaan semua aset dan kode sumber sebelum distribusi komersial.
