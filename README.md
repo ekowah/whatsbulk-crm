@@ -1,106 +1,37 @@
+# WhatsBulk CRM
 
-# WhatsBulk CRM – Chrome Extension
+WhatsBulk CRM adalah Chrome Extension Manifest V3 untuk mengelola kontak pelanggan WhatsApp secara sederhana.
 
-**WhatsBulk CRM** is a free, lightweight Chrome Extension that acts as a tiny CRM for sending personalized WhatsApp messages to your customers. Use it to send bulk or individual messages, birthday and anniversary wishes, and sales or discount offers — all directly from your browser!
+## Fitur versi 1.0.0
+- Menambah, mengedit, mencari, dan menghapus kontak.
+- Menyimpan perusahaan, email, label, dan catatan pelanggan.
+- Membuat dan mengelola template pesan.
+- Membuka chat WhatsApp dengan pesan yang sudah diisi untuk ditinjau dan dikirim secara manual.
+- Ekspor data kontak dan template ke file JSON.
+- Data disimpan secara lokal menggunakan `chrome.storage.local`; tidak membutuhkan server, akun, atau database.
 
-This Chrome extension allows you to send WhatsApp messages to multiple phone numbers with customizable intervals through WhatsApp Web.
----
+## Instalasi untuk pengujian
+1. Unduh atau clone repository ini.
+2. Buka `chrome://extensions` di Google Chrome.
+3. Aktifkan **Developer mode**.
+4. Klik **Load unpacked**.
+5. Pilih folder repository yang berisi `manifest.json`.
 
-<img src="Whatsapp-CRM.png">
+## Cara menggunakan
+1. Klik ikon WhatsBulk CRM di toolbar Chrome.
+2. Tambahkan kontak dengan nomor internasional, misalnya `6281234567890`.
+3. Tambahkan template pesan menggunakan variabel `[Nama]` dan `[Perusahaan]`.
+4. Klik **Buka WhatsApp** pada kontak. WhatsApp akan terbuka dengan teks yang telah disiapkan.
+5. Periksa isi dan penerima pesan, lalu kirim sendiri jika sudah sesuai.
 
-## ✨ Features
+## Privasi dan batasan
+- Data CRM disimpan pada penyimpanan lokal profil Chrome pengguna.
+- Versi awal tidak mengirim pesan otomatis, tidak menjalankan pengiriman massal, dan tidak mengakses daftar kontak WhatsApp.
+- Pengguna harus memastikan memiliki izin untuk menghubungi penerima dan mematuhi ketentuan WhatsApp.
+- File backup JSON yang diekspor berisi data kontak; simpan dengan aman.
 
-- 📤 Send WhatsApp Messages to single or multiple contacts
-- 🎂 Auto-send Birthday & Anniversary Wishes
-- 🛍️ Send Sales & Discount Offers to customers
-- 📇 Built-in Tiny CRM for contact management
-- 🌐 Works Offline (local system) or Online (MySQL database)
-- 🆓 Completely Free – No ads, no limits!
+## Pengembangan
+Versi awal sengaja dibuat tanpa backend agar mudah diuji. Sinkronisasi cloud, multi-user, dan fitur lanjutan dapat direncanakan setelah versi dasar stabil.
 
----
-
-## 🔧 Installation
-
-1. Clone or download this repository:
-   ```bash
-   git clone https://github.com/your-username/whatsbulk-crm-extension.git
-
-1. Download or clone this repository
-2. Open Chrome and go to `chrome://extensions/`
-3. Enable "Developer mode" in the top right corner
-4. Click "Load unpacked" and select the extension directory
-
-## Usage
-
-1. Click on the extension icon in your Chrome toolbar
-2. Enter phone numbers (one per line) with country code (e.g., 911234567890)
-3. Enter your message
-4. Set the interval between messages (in seconds)
-5. Click "Start Sending"
-6. Make sure you're logged into WhatsApp Web in your browser
-
-
-## Important Notes
-
-- Phone numbers must include the country code
-- You must be logged into WhatsApp Web in your browser
-- The extension will open a new tab for each message
-- You can stop the sending process at any time by clicking the "Stop Sending" button
-- Make sure to use this responsibly and in accordance with WhatsApp's terms of service
-
-## Features
-
-- Send messages to multiple phone numbers
-- Customizable interval between messages
-- Progress tracking
-- Error handling
-- Ability to stop sending at any time
-
-💻 Requirements
-Google Chrome
-
-WhatsApp Web
-
-Optional: MySQL database for online contact syncing
-
-🧩 Usage
-Add contacts manually or sync with your MySQL database.
-
-Select one or multiple contacts.
-
-Choose the message type (personal, promotion, special wishes).
-
-Send directly via WhatsApp Web.
-
-📦 Folder Structure
-graphql
-Copy
-Edit
-whatsbulk-crm-extension/
-│
-├── auth.php
-├── api.php
-├── manifest.json
-├── background.js
-├── login.html
-├── login.js
-├── popup.html
-├── popup.js
-├── register.html
-├── register.js
-├── styles.css
-├── db_config.php      # Optional for MySQL integration
-├── assets/            # Icons and logos
-└── README.md
-🔐 License
-This project is licensed under the MIT License.
-
-🙌 Support
-For issues or suggestions, feel free to open an Issue or submit a PR.
-
-🚀 Stay Connected. Stay Professional.
-Reach out!📧 Email: ambristech@gmail.com.🌐 GitHub: ambristech
-
-Built with ❤️ for efficient communication!
-
-Let me know if you want help setting up the actual repo, README badges, or uploading project files.
+## Lisensi
+Repository sumber yang menjadi dasar proyek menyatakan MIT di README, tetapi file lisensi terpisah belum diverifikasi. Periksa dan pastikan hak penggunaan kode sumber sebelum distribusi komersial.
