@@ -140,7 +140,6 @@ $("bulkStart").addEventListener("click",()=>{
  const body=messageFor(contact,{body:raw});
  const phone=cleanPhone(contact.phone);
  if(phone.length<8||phone.length>15){setStatus("bulkStatus","Nomor "+contact.name+" tidak valid. Hapus kontak ini dari antrean atau perbaiki datanya.");return;}
- if(!confirm("Buka draf WhatsApp untuk "+contact.name+" ("+(state.bulkIndex+1)+"/"+state.bulkQueue.length+")? Anda tetap harus meninjau dan menekan Kirim di WhatsApp."))return;
  chrome.tabs.create({url:"https://wa.me/"+phone+"?text="+encodeURIComponent(body)},()=>{
   state.bulkIndex++;updateBulkProgress();
   setStatus("bulkStatus","Draf untuk "+contact.name+" dibuka. Setelah selesai meninjau/mengirim, tekan Mulai / lanjutkan untuk kontak berikutnya.");
