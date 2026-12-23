@@ -2,13 +2,13 @@
 
 WhatsBulk CRM adalah Chrome Extension Manifest V3 untuk mengelola relasi pelanggan WhatsApp.
 
-## Fitur versi 1.2.0
+## Fitur versi 1.3.0
 - Mengelola kontak, perusahaan, email, label, catatan, ulang tahun, dan anniversary.
 - Pengingat ulang tahun dan anniversary untuk 30 hari ke depan.
 - Template pesan kategori Umum, Ulang tahun, Anniversary, Promo/Diskon, dan Follow-up.
 - Menyiapkan draf pesan untuk satu atau beberapa kontak.
 - Menjadwalkan notifikasi untuk meninjau draf WhatsApp pada waktu tertentu.
-- Ekspor data kontak dan template ke JSON.
+- Impor kontak dari file Excel (.xlsx/.xls) dan CSV, termasuk deteksi duplikat nomor.\n- Unduh template CSV untuk menyiapkan data impor.\n- Ekspor data kontak dan template ke JSON.
 - Penyimpanan offline melalui chrome.storage.local.
 
 ## Jadwal pesan
@@ -35,3 +35,12 @@ WhatsBulk CRM adalah Chrome Extension Manifest V3 untuk mengelola relasi pelangg
 
 ## Lisensi
 README repository sumber menyebut MIT, tetapi file LICENSE terpisah belum diverifikasi. Pastikan hak penggunaan semua aset dan kode sumber sebelum distribusi komersial.
+
+\n## Impor kontak Excel / CSV
+1. Buka tab Kontak dan pilih file .xlsx, .xls, atau .csv pada panel Impor kontak.
+2. Baris pertama harus berisi judul kolom. Kolom wajib: Nama dan Nomor WhatsApp.
+3. Kolom opsional: Perusahaan, Email, Label, Catatan, Ulang Tahun, Anniversary.
+4. Klik Impor kontak. Nomor yang sudah ada atau berulang dalam file akan dilewati.
+5. Untuk format yang tepat, klik Unduh template CSV.
+
+Pembacaan Excel menggunakan SheetJS Community Edition yang disertakan lokal di folder vendor, sehingga impor tetap dapat digunakan offline. Untuk menjaga nomor telepon, format kolom Nomor WhatsApp sebagai teks sebelum menyimpan file Excel.
