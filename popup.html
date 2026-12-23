@@ -1,106 +1,66 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="id">
 <head>
-  <title>WhatsApp Bulk Messenger</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>WhatsBulk CRM</title>
   <style>
-    body {
-      width: 350px;
-      padding: 15px;
-      font-family: Arial, sans-serif;
-    }
-    .form-group {
-      margin-bottom: 15px;
-    }
-    label {
-      display: block;
-      margin-bottom: 5px;
-      font-weight: bold;
-    }
-    input, textarea {
-      width: 100%;
-      padding: 8px;
-      margin-bottom: 10px;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-      box-sizing: border-box;
-    }
-    button {
-      background-color: #25D366;
-      color: white;
-      padding: 10px 15px;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
-      width: 100%;
-    }
-    button:hover {
-      background-color: #128C7E;
-    }
-    #status {
-      margin-top: 10px;
-      padding: 10px;
-      border-radius: 4px;
-    }
-    .success {
-      background-color: #d4edda;
-      color: #155724;
-    }
-    .error {
-      background-color: #f8d7da;
-      color: #721c24;
-    }
-    .contact-list {
-      max-height: 200px;
-      overflow-y: auto;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-      padding: 10px;
-      margin-bottom: 15px;
-    }
-    .contact-item {
-      padding: 5px;
-      border-bottom: 1px solid #eee;
-    }
-    .contact-item:last-child {
-      border-bottom: none;
-    }
-    .variables-info {
-      font-size: 12px;
-      color: #666;
-      margin-top: 5px;
-    }
-    .fetch-button {
-      background-color: #4CAF50;
-      margin-bottom: 15px;
-    }
-    .fetch-button:hover {
-      background-color: #45a049;
-    }
+    :root{color-scheme:light;--green:#16a36a;--dark:#123b2d;--muted:#6b7c75;--line:#e4ece7;--bg:#f5f8f6}
+    *{box-sizing:border-box}body{margin:0;width:420px;min-height:560px;background:var(--bg);font:13px/1.45 Inter,Arial,sans-serif;color:#20332b}
+    header{padding:17px 18px;background:linear-gradient(120deg,#0e513b,#16885c);color:#fff}
+    .brand{display:flex;align-items:center;gap:10px}.logo{width:36px;height:36px;border-radius:11px;background:#ffffff22;display:grid;place-items:center;font-size:20px}
+    h1{font-size:17px;margin:0;font-weight:750}header p{margin:3px 0 0;color:#d8f4e6;font-size:11px}
+    main{padding:14px 16px 18px}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:13px}
+    .stat,.panel{background:#fff;border:1px solid var(--line);border-radius:12px}.stat{padding:10px 12px}.stat strong{display:block;font-size:20px;color:var(--dark)}.stat span{font-size:11px;color:var(--muted)}
+    .tabs{display:flex;gap:6px;margin-bottom:12px}.tab{border:1px solid var(--line);background:#fff;color:#52645b;padding:8px 12px;border-radius:8px;font-weight:650;cursor:pointer}.tab.active{background:#e5f6ed;border-color:#bce8cf;color:#087b4d}
+    .panel{padding:13px;margin-bottom:11px}.section-title{font-weight:750;font-size:13px;margin:0 0 10px}
+    label{display:block;font-size:11px;font-weight:700;color:#52645b;margin:8px 0 4px}
+    input,textarea,select{width:100%;border:1px solid #dce6e0;border-radius:8px;padding:9px 10px;font:inherit;background:#fff;color:#20332b;outline:none}
+    input:focus,textarea:focus,select:focus{border-color:#59bd8b;box-shadow:0 0 0 2px #16a36a18}
+    textarea{resize:vertical;min-height:66px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+    button{font:inherit}.primary{width:100%;border:0;border-radius:8px;padding:10px;background:var(--green);color:#fff;font-weight:750;cursor:pointer;margin-top:10px}.secondary{border:1px solid var(--line);background:#fff;border-radius:7px;padding:7px 9px;color:#345044;cursor:pointer}.danger{color:#b42318}.toolbar{display:flex;gap:7px;margin-bottom:9px}.toolbar input{flex:1}
+    .contact{border:1px solid var(--line);border-radius:9px;padding:10px;margin-top:8px;background:#fff}.contact-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.contact-name{font-weight:750}.phone{font-size:11px;color:var(--muted);margin-top:2px}.tag{display:inline-block;background:#e8f6ee;color:#087b4d;border-radius:20px;padding:2px 7px;font-size:10px;margin-top:6px}
+    .contact-note{font-size:11px;color:#65756d;margin-top:6px;white-space:pre-wrap}.actions{display:flex;gap:6px;margin-top:9px}.actions button{flex:1}.empty{text-align:center;color:var(--muted);padding:24px 10px}
+    .hint{font-size:10px;color:var(--muted);margin-top:7px}.status{font-size:11px;margin-top:8px;min-height:16px;color:#087b4d}.hidden{display:none!important}
+    .template-row{border-top:1px solid var(--line);padding-top:9px;margin-top:9px}.template-row:first-of-type{border:0;padding:0;margin:0}
+    footer{text-align:center;font-size:10px;color:#83928a;padding:0 0 12px}
   </style>
 </head>
 <body>
-  <h2>WhatsApp Bulk Messenger</h2>
-  
-  <div class="form-group">
-    <button id="fetchContacts" class="fetch-button">Fetch Contacts from Database</button>
-    <label for="contactData">Contact Information:</label>
-    <div class="variables-info">Format: Name,Company Name,Phone Number</div>
-    <textarea id="contactData" rows="5" placeholder="John Doe,ABC Company,911234567890" readonly></textarea>
-  </div>
-
-  <div class="form-group">
-    <label for="message">Message Template:</label>
-    <div class="variables-info">Available variables: [Name], [Company]</div>
-    <textarea id="message" rows="4" placeholder="Dear Sir [Name], We are from caorn solutions and we can make a website for your company [Company]"></textarea>
-  </div>
-
-  <div class="form-group">
-    <label for="interval">Interval (seconds):</label>
-    <input type="number" id="interval" min="1" value="5">
-  </div>
-
-  <button id="startButton">Start Sending</button>
-  <div id="status"></div>
-  <script src="popup.js"></script>
-</body>
-</html> 
+<header><div class="brand"><div class="logo">💬</div><div><h1>WhatsBulk CRM</h1><p>Kelola relasi pelanggan dengan lebih rapi</p></div></div></header>
+<main>
+  <div class="stats"><div class="stat"><strong id="contactCount">0</strong><span>Total kontak</span></div><div class="stat"><strong id="templateCount">0</strong><span>Template pesan</span></div></div>
+  <nav class="tabs"><button class="tab active" data-tab="contacts">Kontak</button><button class="tab" data-tab="templates">Template pesan</button></nav>
+  <section id="contactsView">
+    <div class="panel">
+      <h2 class="section-title" id="formTitle">Tambah kontak</h2>
+      <form id="contactForm">
+        <input type="hidden" id="contactId">
+        <div class="grid2"><div><label for="name">Nama</label><input id="name" maxlength="80" placeholder="Nama pelanggan" required></div><div><label for="phone">Nomor WhatsApp</label><input id="phone" inputmode="tel" maxlength="20" placeholder="628123456789" required></div></div>
+        <label for="company">Perusahaan</label><input id="company" maxlength="100" placeholder="Nama perusahaan (opsional)">
+        <div class="grid2"><div><label for="tag">Label</label><select id="tag"><option>Prospek</option><option>Pelanggan</option><option>Prioritas</option><option>Follow-up</option><option>Lainnya</option></select></div><div><label for="email">Email</label><input id="email" type="email" placeholder="email (opsional)"></div></div>
+        <label for="notes">Catatan</label><textarea id="notes" maxlength="1000" placeholder="Catatan tentang pelanggan..."></textarea>
+        <button class="primary" type="submit" id="saveContact">Simpan kontak</button>
+        <button class="secondary hidden" type="button" id="cancelEdit" style="width:100%;margin-top:6px">Batal edit</button>
+      </form><div class="status" id="contactStatus" role="status"></div>
+    </div>
+    <div class="toolbar"><input id="search" placeholder="Cari nama, nomor, perusahaan..."><button class="secondary" id="exportBtn" title="Ekspor kontak">Ekspor</button></div>
+    <div id="contactList"></div>
+  </section>
+  <section id="templatesView" class="hidden">
+    <div class="panel">
+      <h2 class="section-title">Buat template pesan</h2>
+      <form id="templateForm"><input type="hidden" id="templateId">
+        <label for="templateName">Nama template</label><input id="templateName" maxlength="60" placeholder="Contoh: Follow-up penawaran" required>
+        <label for="templateBody">Isi pesan</label><textarea id="templateBody" maxlength="1500" placeholder="Halo [Nama], bagaimana kabarnya?" required></textarea>
+        <div class="hint">Variabel yang tersedia: [Nama], [Perusahaan]. Pesan akan disiapkan untuk ditinjau sebelum dikirim.</div>
+        <button class="primary" type="submit" id="saveTemplate">Simpan template</button>
+        <button class="secondary hidden" type="button" id="cancelTemplateEdit" style="width:100%;margin-top:6px">Batal edit</button>
+      </form><div class="status" id="templateStatus" role="status"></div>
+    </div>
+    <div id="templateList"></div>
+  </section>
+</main>
+<footer>WhatsBulk CRM · Data tersimpan di browser ini</footer>
+<script src="popup.js"></script>
+</body></html>
