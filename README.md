@@ -2,11 +2,11 @@
 
 WhatsBulk CRM adalah Chrome Extension Manifest V3 untuk mengelola relasi pelanggan WhatsApp.
 
-## Fitur versi 1.3.0
+## Fitur versi 1.4.0
 - Mengelola kontak, perusahaan, email, label, catatan, ulang tahun, dan anniversary.
 - Pengingat ulang tahun dan anniversary untuk 30 hari ke depan.
 - Template pesan kategori Umum, Ulang tahun, Anniversary, Promo/Diskon, dan Follow-up.
-- Menyiapkan draf pesan untuk satu atau beberapa kontak.
+- Workspace Pesan Massal untuk memilih banyak kontak, mempersonalisasi template, dan memproses antrean draf satu per satu.
 - Menjadwalkan notifikasi untuk meninjau draf WhatsApp pada waktu tertentu.
 - Impor kontak dari file Excel (.xlsx/.xls) dan CSV, termasuk deteksi duplikat nomor.\n- Unduh template CSV untuk menyiapkan data impor.\n- Ekspor data kontak dan template ke JSON.
 - Penyimpanan offline melalui chrome.storage.local.
@@ -44,3 +44,13 @@ README repository sumber menyebut MIT, tetapi file LICENSE terpisah belum diveri
 5. Untuk format yang tepat, klik Unduh template CSV.
 
 Pembacaan Excel menggunakan SheetJS Community Edition yang disertakan lokal di folder vendor, sehingga impor tetap dapat digunakan offline. Untuk menjaga nomor telepon, format kolom Nomor WhatsApp sebagai teks sebelum menyimpan file Excel.
+
+\n## Pesan Massal (antrean draf)
+1. Buka tab Pesan Massal.
+2. Cari dan centang kontak yang telah setuju menerima pesan, atau gunakan Pilih semua hasil.
+3. Pilih template atau tulis pesan. Variabel [Nama] dan [Perusahaan] akan dipersonalisasi untuk setiap kontak.
+4. Klik Mulai / lanjutkan. Extension membuka satu draf WhatsApp untuk kontak aktif.
+5. Tinjau isi dan penerima, lalu kirim sendiri di WhatsApp bila sesuai. Setelah selesai, kembali ke extension dan klik Mulai / lanjutkan untuk kontak berikutnya.
+6. Gunakan Reset antrean untuk mengosongkan pilihan dan progres.
+
+Fitur ini adalah antrean persiapan draf, bukan pengiriman otomatis atau blast tanpa pemeriksaan. Pengguna bertanggung jawab memastikan penerima menyetujui pesan.
